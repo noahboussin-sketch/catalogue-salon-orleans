@@ -33,7 +33,7 @@ main{max-width:1120px;margin:auto;padding:12px;display:grid;grid-template-column
 .sold .w img{filter:grayscale(1) brightness(.62)}
 .sold .b{opacity:.5}
 .band{display:none;position:absolute;left:-12%;right:-12%;top:50%;transform:translateY(-50%) rotate(-14deg);background:var(--red);color:#fff;text-align:center;font:800 clamp(20px,6.5vw,30px)/1 -apple-system,Arial,sans-serif;letter-spacing:.22em;padding:9px 0;box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none}
-.sold .band{display:block}
+.sold .band,.resa .band{display:block}.resa .band{background:#8f6f35}.resa .w img{filter:brightness(.8)}
 .n{text-align:center;color:var(--mut);padding:40px 16px;grid-column:1/-1}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:14px 16px calc(36px + env(safe-area-inset-bottom))}
 #lb{display:none;position:fixed;inset:0;background:#0d0c0b;z-index:20;flex-direction:column;color:#fff;text-align:center;overscroll-behavior:contain}#lb.on{display:flex}
@@ -78,8 +78,9 @@ function szs(){const show=C==='Vêtements'||C==='Chaussures';sz.style.display=sh
  sz.innerHTML='<option value="">Toutes les tailles</option>'+zs.map(z=>`<option ${z===Z?'selected':''}>${z}</option>`).join('')}
 sz.onchange=()=>{Z=sz.value;draw()};
 tg.onclick=()=>{HS=!HS;tg.classList.toggle('on',HS);tg.textContent=HS?'Vendus masqués':'Masquer les vendus';draw()};
+const cls=x=>PRINT?'':x.vendu?' sold':x.resa?' resa':'';
 let LIST=[],SHOWN=0;const STEP=24;
-const card=x=>`<article class="c${x.vendu&&!PRINT?' sold':''}" data-i="${D.indexOf(x)}"><div class="w"><img ${PRINT?`src="img/${x.img}"`:`loading="lazy" src="img/t/${x.img.replace('.jpg','.webp')}"`} decoding="async" alt="${esc(x.marque+' '+x.modele)}"><div class="band">VENDU</div></div><div class="b"><div class="m">${esc(x.marque||'Maroquinerie')}</div>${x.modele?`<div class="d">${esc(x.modele)}</div>`:''}${x.taille?`<div class="t">Taille ${esc(x.taille)}</div>`:''}</div></article>`;
+const card=x=>`<article class="c${cls(x)}" data-i="${D.indexOf(x)}"><div class="w"><img ${PRINT?`src="img/${x.img}"`:`loading="lazy" src="img/t/${x.img.replace('.jpg','.webp')}"`} decoding="async" alt="${esc(x.marque+' '+x.modele)}"><div class="band">${x.vendu?'VENDU':'RÉSERVÉ'}</div></div><div class="b"><div class="m">${esc(x.marque||'Maroquinerie')}</div>${x.modele?`<div class="d">${esc(x.modele)}</div>`:''}${x.taille?`<div class="t">Taille ${esc(x.taille)}</div>`:''}</div></article>`;
 function more(){if(SHOWN>=LIST.length)return;const n=PRINT?LIST.length:Math.min(LIST.length,SHOWN+STEP);g.insertAdjacentHTML('beforeend',LIST.slice(SHOWN,n).map(card).join(''));SHOWN=n}
 function draw(){
  const k=nz(q.value).trim();
@@ -100,6 +101,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contai
 let qt;q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(draw,150)});
 // Synchro avec le Sheet : colonnes SKU + Statut (Vendu)
 function csv(t){return t.trim().split(/\r?\n/).map(l=>{const o=[];let c='',s=false;for(const ch of l){if(ch=='"')s=!s;else if(ch==','&&!s){o.push(c);c=''}else c+=ch}o.push(c);return o})}
-async function sync(){if(!SHEET_CSV||PRINT)return;try{const r=await fetch(SHEET_CSV+(SHEET_CSV.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const R=csv(await r.text());const h=R[0].map(s=>s.trim().toLowerCase());const i=h.indexOf('sku'),j=h.indexOf('statut');if(i<0||j<0)return;const m={};R.slice(1).forEach(l=>{m[(l[i]||'').trim()]=/vendu/i.test(l[j]||'')});D.forEach(x=>{if(x.sku in m)x.vendu=m[x.sku]});g.querySelectorAll('article').forEach(el=>{const x=D[+el.dataset.i];el.classList.toggle('sold',!!x.vendu)})}catch(e){}}
+async function sync(){if(!SHEET_CSV||PRINT)return;try{const r=await fetch(SHEET_CSV+(SHEET_CSV.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const R=csv(await r.text());const h=R[0].map(s=>s.trim().toLowerCase());const i=h.indexOf('sku'),j=h.indexOf('statut');if(i<0||j<0)return;const m={};R.slice(1).forEach(l=>{m[(l[i]||'').trim()]=nz(l[j]||'')});D.forEach(x=>{if(x.sku in m){x.vendu=/vendu/.test(m[x.sku]);x.resa=!x.vendu&&/reserv/.test(m[x.sku])}});g.querySelectorAll('article').forEach(el=>{const x=D[+el.dataset.i];el.classList.toggle('sold',!!x.vendu);el.classList.toggle('resa',!!x.resa);el.querySelector('.band').textContent=x.vendu?'VENDU':'RÉSERVÉ'})}catch(e){}}
 document.getElementById('nb').textContent=D.length;cchips();chips();szs();draw();sync();setInterval(sync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 </script></body></html>
